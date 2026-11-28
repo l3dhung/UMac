@@ -19,8 +19,11 @@ private func displayReconfigCallback(
 class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var statusItem: NSStatusItem!
     private var popover: NSPopover!
+    /// Cho các phần khác (ví dụ hộp thoại chọn file) giữ bảng mở tạm thời.
+    static weak var shared: AppDelegate?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppDelegate.shared = self
         // Menu bar only app (no Dock icon)
         NSApp.setActivationPolicy(.accessory)
 
@@ -79,6 +82,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         // Danh sách đã lưu sẵn mỗi lần đóng băng — không cần khởi tạo manager lúc thoát.
         ProcessEnergyManager.resumeLeftoversFromPreviousRun()
         VirtualDisplayManager.shared.destroyVirtualDisplay()
+    }
+
+    /// `true`: bảng không tự đóng khi cửa sổ khác nhận focus (dùng khi mở NSOpenPanel).
+    func setPopoverPinned(_ pinned: Bool) {
+        popover?.behavior = pinned ? .applicationDefined : .transient
     }
 
     @objc func togglePopover() {

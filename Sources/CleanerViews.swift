@@ -10,8 +10,9 @@ struct CleanerTabView: View {
         VStack(spacing: 6) {
             HStack(spacing: 4) {
                 sectionButton(index: 0, title: "Rác hệ thống", icon: "sparkles")
-                sectionButton(index: 1, title: "Gỡ ứng dụng", icon: "trash.square")
+                sectionButton(index: 1, title: "Gỡ app", icon: "trash.square")
                 sectionButton(index: 2, title: "File lớn", icon: "doc.badge.ellipsis")
+                sectionButton(index: 3, title: "Hủy file", icon: "flame")
             }
             .padding(3)
             .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.04)))
@@ -40,6 +41,7 @@ struct CleanerTabView: View {
                 switch cleaner.selectedSection {
                 case 1: AppUninstallerSection(cleaner: cleaner)
                 case 2: LargeFilesSection(cleaner: cleaner)
+                case 3: ShredSection()
                 default: JunkSection(cleaner: cleaner)
                 }
             }
@@ -536,5 +538,224 @@ private struct LargeFilesSection: View {
                 )
             }
         }
+    }
+}
+
+// MARK: - Shred Section (Hủy vĩnh viễn)
+
+private struct ShredSection: View {
+    @ObservedObject var shredder: ShredderManager = .shared
+    @State private var confirmText = ""
+
+    /// Chấp nhận "HỦY" hoặc "HUY" (bỏ dấu), không phân biệt hoa thường.
+    private var isConfirmed: Bool {
+        confirmText.trimmingCharacters(in: .whitespaces)
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "vi_VN"))
+            .uppercased() == "HUY"
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 8) {
+                    protectionCard
+
+                    HStack(spacing: 6) {
+                        Button {
+                            shredder.chooseFiles()
+                        } label: {
+                            Label("Chọn file hoặc thư mục…", systemImage: "plus.circle.fill")
+                                .font(.system(size: 9.5, weight: .semibold))
+                        }
+                        .controlSize(.small)
+                        .disabled(shredder.isShredding)
+                        Spacer()
+                        if !shredder.items.isEmpty && !shredder.isShredding {
+                            Button("Bỏ chọn tất cả") { shredder.clear(); confirmText = "" }
+                                .font(.system(size: 8.5))
+                                .controlSize(.mini)
+                        }
+                    }
+
+                    if let rejected = shredder.rejectedMessage {
+                        note(icon: "hand.raised.fill", color: .orange, text: rejected)
+                    }
+                    if let message = shredder.message {
+                        note(icon: "checkmark.seal.fill", color: .green, text: message)
+                    }
+
+                    if shredder.items.isEmpty {
+                        Text("Chưa chọn mục nào. File hủy ở đây bị xoá hẳn, không qua Thùng rác và không khôi phục được.")
+                            .font(.system(size: 8.5))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding(.vertical, 18)
+                            .padding(.horizontal, 20)
+                    }
+
+                    ForEach(shredder.items) { item in
+                        itemRow(item)
+                    }
+
+                    Text("Không xoá được: bản đã đồng bộ lên iCloud, bản trong ổ sao lưu Time Machine, lịch sử phiên bản do Pages/TextEdit… tự lưu.")
+                        .font(.system(size: 7.5))
+                        .foregroundStyle(.tertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 2)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+            }
+
+            Divider().padding(.horizontal, 10)
+            actionBar
+        }
+        .onAppear { shredder.refreshEnvironment() }
+    }
+
+    // MARK: Pieces
+
+    private var protectionCard: some View {
+        CleanerCard {
+            switch shredder.isFileVaultOn {
+            case .some(true):
+                statusLine(icon: "lock.shield.fill", color: .green,
+                           title: "FileVault đang bật",
+                           detail: "Ổ đã mã hoá: file hủy xong không công cụ khôi phục nào đọc lại được.")
+            case .some(false):
+                HStack(spacing: 6) {
+                    statusLine(icon: "lock.open.fill", color: .red,
+                               title: "FileVault đang tắt",
+                               detail: "Trên SSD, ghi đè không bảo đảm xoá khối cũ. Hãy bật FileVault để dữ liệu đã hủy không thể đọc lại.")
+                    Button("Bật") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?FileVault") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    }
+                    .font(.system(size: 8.5, weight: .semibold))
+                    .controlSize(.mini)
+                }
+            case .none:
+                statusLine(icon: "hourglass", color: .secondary, title: "Đang kiểm tra mã hoá ổ…", detail: "")
+            }
+            if shredder.hasTimeMachineSnapshots || shredder.hasTimeMachineDestination {
+                statusLine(icon: "clock.arrow.circlepath", color: .orange,
+                           title: "Có sao lưu Time Machine",
+                           detail: "Bản cũ của file có thể còn trong snapshot/ổ sao lưu — UMac không xoá được phần đó.")
+            }
+        }
+    }
+
+    private func itemRow(_ item: ShredItem) -> some View {
+        CleanerCard {
+            HStack(spacing: 6) {
+                Image(systemName: item.isDirectory ? "folder.fill" : "doc.fill")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.accentColor)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(item.url.lastPathComponent)
+                        .font(.system(size: 9.5, weight: .medium))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Text("\(item.fileCount) file · \(CleanerManager.format(item.size))")
+                        .font(.system(size: 7.5))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                if !shredder.isShredding {
+                    Button {
+                        shredder.remove(item)
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 10))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Bỏ khỏi danh sách")
+                }
+            }
+            ForEach(Array(item.warnings).sorted { $0.text < $1.text }, id: \.self) { warning in
+                HStack(alignment: .top, spacing: 4) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 8))
+                        .foregroundStyle(warning == .notWritable ? Color.red : Color.orange)
+                    Text(warning.text)
+                        .font(.system(size: 7.5))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private var actionBar: some View {
+        VStack(spacing: 6) {
+            if shredder.isShredding {
+                ProgressView(value: shredder.progress)
+                    .progressViewStyle(.linear)
+                Text("Đang hủy… \(Int(shredder.progress * 100))%")
+                    .font(.system(size: 8.5))
+                    .foregroundStyle(.secondary)
+            } else {
+                HStack(spacing: 6) {
+                    TextField("Gõ HỦY để xác nhận", text: $confirmText)
+                        .textFieldStyle(.roundedBorder)
+                        .font(.system(size: 9.5))
+                        .frame(width: 130)
+                        .disabled(shredder.items.isEmpty)
+                    Text("\(shredder.totalFiles) file · \(CleanerManager.format(shredder.totalSize))")
+                        .font(.system(size: 8.5, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button {
+                        confirmText = ""
+                        shredder.shredAll()
+                    } label: {
+                        Label("Hủy vĩnh viễn", systemImage: "flame.fill")
+                            .font(.system(size: 9.5, weight: .bold))
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.red)
+                    .controlSize(.small)
+                    .disabled(shredder.items.isEmpty || !isConfirmed)
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    private func statusLine(icon: String, color: Color, title: String, detail: String) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 11))
+                .foregroundStyle(color)
+                .frame(width: 14)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.system(size: 9.5, weight: .semibold))
+                if !detail.isEmpty {
+                    Text(detail)
+                        .font(.system(size: 7.5))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func note(icon: String, color: Color, text: String) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 9))
+                .foregroundStyle(color)
+            Text(text)
+                .font(.system(size: 8.5))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 8).fill(color.opacity(0.08)))
     }
 }
