@@ -31,7 +31,8 @@ swift build -c release   # chỉ biên dịch
 |---|---|
 | `AppMain.swift` | Entry point, `AppDelegate`, status item, popover |
 | `Views.swift` | UI chính: header, tab bar, tab Màn hình / Phần cứng / Phím tắt |
-| `CleanerViews.swift` | UI tab Dọn dẹp |
+| `CleanerViews.swift` | UI tab Dọn dẹp (Rác, Gỡ app, File lớn, Hủy file) |
+| `ShredderManager.swift` | Hủy file vĩnh viễn: ghi đè ngẫu nhiên → F_FULLFSYNC → cắt 0 byte → đổi tên ngẫu nhiên → unlink; kiểm tra FileVault/iCloud/clone/Time Machine |
 | `KeyInterceptor.swift` | CGEventTap toàn cục: phím tắt, media keys, phím trong HUD |
 | `WindowManager.swift` + `AltTabOverlayView.swift` | AltTab: liệt kê cửa sổ AX/CG, MRU, thumbnail nền |
 | `WindowSnapManager.swift` | Chia cửa sổ, chuyển màn hình |
@@ -97,7 +98,9 @@ swift build -c release   # chỉ biên dịch
 - Rác: `~/Library/Caches`, `~/Library/Logs`, DerivedData / CoreSimulator Caches / iOS DeviceSupport, npm, Gradle, `~/.cache` (mặc định không chọn). Bỏ `com.apple.*` và cache dịch vụ Apple không tiền tố; cache app đang chạy mặc định không chọn.
 - Gỡ app: chỉ khớp **chính xác** bundle ID hoặc tên app (≥ 4 ký tự) trong `~/Library`; không gỡ khi app đang chạy.
 - File lớn: `mdfind` theo kích thước; bỏ `~/Library`, thư mục ẩn, symlink, file trong gói (`.app`, `.photoslibrary`, `.framework`…). Không chọn sẵn.
-- Xoá luôn là `NSWorkspace.recycle` (vào Thùng rác). Không xoá vĩnh viễn, không dùng root.
+- Xoá luôn là `NSWorkspace.recycle` (vào Thùng rác). Không xoá vĩnh viễn, không dùng root — trừ mục **Hủy file**.
+- **Hủy file** (`ShredderManager`): chỉ trong thư mục người dùng hoặc `/Volumes/<ổ>/…`; chặn thư mục nhà và thư mục gốc (Desktop, Documents, Library…), hệ thống, chính UMac. Symlink chỉ xoá liên kết. Xác nhận bằng gõ `HỦY` (bỏ dấu cũng được).
+- Trên SSD/APFS ghi đè không bảo đảm xoá khối vật lý — bảo đảm thật là FileVault; UI phải nói rõ và cảnh báo bản sao ngoài tầm: iCloud (`isUbiquitousItem`), bản nhân bản APFS (`mayShareFileContent`), snapshot/ổ Time Machine. Không ghi tên/đường dẫn file đã hủy ra log.
 
 ### Pin & helper khóa sạc
 - Apple Silicon báo `CurrentCapacity/MaxCapacity` theo %; Intel theo **mAh** và không có `NominalChargeCapacity`. `refreshBatteryInfo()` nhận diện theo dữ liệu (`MaxCapacity > 100` ⇒ mAh). `TimeRemaining = 65535` ⇒ chưa ước lượng.

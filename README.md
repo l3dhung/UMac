@@ -143,6 +143,7 @@ Tab **Dọn dẹp** trên menu UMac:
 - **Gỡ ứng dụng:** gỡ app kèm dữ liệu sót lại trong `~/Library` (Application Support, Caches, Preferences, Containers...).
 - **File lớn:** tìm file > 100 MB / 500 MB / 1 GB / 5 GB trong thư mục người dùng bằng Spotlight.
 - **An toàn:** mọi thứ chỉ được **chuyển vào Thùng rác** — vẫn khôi phục được bằng _Đưa trở lại_ cho tới khi bạn dọn Thùng rác.
+- **Hủy file vĩnh viễn:** chọn file/thư mục nhạy cảm → UMac ghi đè dữ liệu ngẫu nhiên, đổi tên, xoá hẳn (không qua Thùng rác) và dọn ảnh xem trước. Phải gõ `HỦY` để xác nhận. Trên SSD, lớp bảo đảm thật là **FileVault** — UMac kiểm tra và cảnh báo nếu đang tắt, cũng như khi file còn bản ở iCloud, bản nhân bản APFS hoặc Time Machine (UMac không xoá được các bản đó).
 
 ---
 
