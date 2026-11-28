@@ -55,6 +55,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         ThermalManager.shared.updateMenuBarDisplay()
 
+        // Mở lại tiến trình còn bị dừng nếu lần trước UMac bị Force Quit/crash khi đang đóng băng
+        ProcessEnergyManager.resumeLeftoversFromPreviousRun()
+
         // Xin quyền thông báo (hiện với tên & icon UMac) — chỉ hỏi lần đầu
         UMacNotifier.shared.requestAuthorization()
 
@@ -73,6 +76,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         ClipboardManager.shared.flushPendingSave()
+        // Danh sách đã lưu sẵn mỗi lần đóng băng — không cần khởi tạo manager lúc thoát.
+        ProcessEnergyManager.resumeLeftoversFromPreviousRun()
         VirtualDisplayManager.shared.destroyVirtualDisplay()
     }
 

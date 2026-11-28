@@ -52,7 +52,7 @@ swift build -c release   # chỉ biên dịch
 | `Shortcuts.swift` | Mô hình phím tắt (`KeyCombo`, `ShortcutAction`, `ShortcutStore`), bảng tra cho event tap, ô ghi phím |
 | `SettingsViews.swift` | Thẻ Chung (Mở cùng máy, Thông báo), chọn phím AltTab, lưới phím tắt |
 | `LaunchAtLogin.swift` | Mở cùng máy qua `SMAppService.mainApp` |
-| `ShellHelper.swift` | `shell()` đồng bộ |
+| `PrivilegedHelper.swift` | Gọi `sudo -n umac-power <lệnh>` trực tiếp (không qua shell), chạy nền, giới hạn 5s |
 
 ## 4. Quy ước
 
@@ -64,6 +64,11 @@ swift build -c release   # chỉ biên dịch
 - **Không tự tạo tag/release hay push** khi chưa được người dùng xác nhận.
 
 ## 5. Ghi chú kỹ thuật theo tính năng
+
+### Luồng chính phải luôn rảnh
+- Event tap (`.defaultTap`) chạy trên main run loop: luồng chính đứng bao lâu thì **bàn phím/chuột toàn hệ thống khựng bấy lâu** (tới khi macOS tắt tap vì timeout). Không gọi việc chờ (`Process.waitUntilExit`, IOBluetooth, IPC chậm) trên main.
+- Gập/mở máy (Sleep Guard): bật/tắt Bluetooth qua `BluetoothManager.setPower(_:)` (hàng đợi riêng); helper khoá sạc qua `PrivilegedHelper.run` (nền, timeout 5s). Trước v1.0.4 cả hai chạy đồng bộ trên main — nguyên nhân máy "treo" phải Force Quit sau khi mở nắp.
+- Tiến trình bị đóng băng (SIGSTOP) / hạ ưu tiên được lưu ở `energy_paused_processes` (PID + thời điểm khởi động); `resumeLeftoversFromPreviousRun()` chạy lúc khởi động và lúc thoát để không bỏ lại tiến trình đứng vĩnh viễn khi UMac bị Force Quit/crash.
 
 ### AltTab & phím tắt
 - `refreshWindows()` không chụp thumbnail đồng bộ; `beginThumbnailCapture()` chụp nền, có `thumbnailGeneration` để huỷ khi HUD đóng.

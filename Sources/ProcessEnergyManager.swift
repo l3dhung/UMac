@@ -35,6 +35,10 @@ public class ProcessEnergyManager: ObservableObject {
         "Finder", "Dock", "SystemUIServer", "ControlCenter", "NotificationCenter", "Spotlight"
     ]
 
+    /// Tiến trình đang bị UMac tạm dừng/hạ ưu tiên, lưu ra đĩa: nếu UMac bị Force Quit hoặc crash
+    /// trước khi tự mở lại, lần chạy sau sẽ mở lại — không để app khác đứng vĩnh viễn.
+    private static let pausedKey = "energy_paused_processes"
+
     private init() {
         refreshProcesses()
     }
@@ -119,15 +123,16 @@ public class ProcessEnergyManager: ObservableObject {
 
     public func freezeProcess(pid: Int32, autoResumeAfter: TimeInterval? = 15.0) {
         // SAFETY GUARD: NEVER freeze the user's active frontmost application (e.g. Chrome, Safari, Word)
-        if let frontPID = NSWorkspace.shared.frontmostApplication?.processIdentifier, frontPID == pid {
-            // Lower priority instead of freezing active app
+        let isFrontmost = NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
+        if isFrontmost {
+            // Lower priority instead of freezing active app (được trả lại khi hết giờ / khi UMac thoát)
             setpriority(PRIO_PROCESS, id_t(pid), 20)
-            return
+        } else {
+            kill(pid, SIGSTOP)
         }
-
-        kill(pid, SIGSTOP)
         frozenPIDs.insert(pid)
-        updateLocalState(pid: pid, isFrozen: true)
+        savePausedProcesses()
+        updateLocalState(pid: pid, isFrozen: !isFrontmost)
 
         // Safety Auto-Resume: Automatically resume after timeout so app never hangs indefinitely
         if let timeout = autoResumeAfter, timeout > 0 {
@@ -143,7 +148,42 @@ public class ProcessEnergyManager: ObservableObject {
         kill(pid, SIGCONT)
         setpriority(PRIO_PROCESS, id_t(pid), 0)
         frozenPIDs.remove(pid)
+        savePausedProcesses()
         updateLocalState(pid: pid, isFrozen: false)
+    }
+
+    // MARK: - Persistence
+
+    private func savePausedProcesses() {
+        let records: [[String: Int64]] = frozenPIDs.compactMap { pid in
+            guard let start = Self.startTime(of: pid) else { return nil }
+            return ["pid": Int64(pid), "start": start]
+        }
+        UserDefaults.standard.set(records, forKey: Self.pausedKey)
+    }
+
+    /// Gọi lúc app khởi động (không cần khởi tạo manager — manager chỉ tạo khi mở tab Phần cứng).
+    public static func resumeLeftoversFromPreviousRun() {
+        guard let records = UserDefaults.standard.array(forKey: pausedKey) as? [[String: Int64]],
+              !records.isEmpty else { return }
+        for record in records {
+            guard let rawPID = record["pid"], let start = record["start"] else { continue }
+            let pid = Int32(rawPID)
+            // Chỉ đụng đúng tiến trình cũ: PID có thể đã được cấp lại cho tiến trình khác.
+            guard startTime(of: pid) == start else { continue }
+            kill(pid, SIGCONT)
+            setpriority(PRIO_PROCESS, id_t(pid), 0)
+            appLog("▶️ ProcessEnergy: mở lại PID \(pid) bị dừng từ lần chạy trước")
+        }
+        UserDefaults.standard.removeObject(forKey: pausedKey)
+    }
+
+    /// Thời điểm khởi động của tiến trình (giây Unix), dùng để nhận đúng tiến trình theo PID.
+    nonisolated private static func startTime(of pid: Int32) -> Int64? {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+        return Int64(info.pbi_start_tvsec)
     }
 
     private func updateLocalState(pid: Int32, isFrozen: Bool) {

@@ -3,7 +3,8 @@ import AppKit
 
 // MARK: - Bluetooth Manager (Native IOBluetooth Dynamic Bridge)
 
-public final class BluetoothManager {
+/// Bật/tắt chạy trên hàng đợi riêng (serial) — xem `setPower(_:)`.
+public final class BluetoothManager: @unchecked Sendable {
     public static let shared = BluetoothManager()
 
     private typealias GetPowerStateFunc = @convention(c) () -> Int32
@@ -40,14 +41,21 @@ public final class BluetoothManager {
         return true
     }
 
+    private let queue = DispatchQueue(label: "com.umac.bluetooth", qos: .userInitiated)
+
     public var isPowerOn: Bool {
-        get {
-            guard isAvailable, let getPower = getPowerState else { return true }
-            return getPower() != 0
-        }
-        set {
-            guard isAvailable, let setPower = setPowerState else { return }
-            _ = setPower(newValue ? 1 : 0)
+        guard isAvailable, let getPower = getPowerState else { return true }
+        return getPower() != 0
+    }
+
+    /// Đổi nguồn Bluetooth ngoài luồng chính: bật lại bộ điều khiển có thể mất vài giây,
+    /// chạy trên main sẽ làm event tap (bàn phím/chuột toàn hệ thống) khựng theo.
+    public func setPower(_ on: Bool) {
+        guard isAvailable, let setPower = setPowerState else { return }
+        queue.async {
+            let started = Date()
+            _ = setPower(on ? 1 : 0)
+            appLog("📶 Bluetooth \(on ? "bật" : "tắt") (\(Int(Date().timeIntervalSince(started) * 1000)) ms)")
         }
     }
 }

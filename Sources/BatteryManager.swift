@@ -271,15 +271,16 @@ public class BatteryManager: ObservableObject {
         self.sleepDate = Date()
         self.sleepBatteryLevel = self.currentLevel
 
+        // Mọi việc lúc gập máy đều chạy nền: luồng chính phải rảnh để event tap không khựng.
         // Turn off Bluetooth if configured to prevent phantom Dark Wake drain
         if sleepGuardTurnOffBluetooth && BluetoothManager.shared.isAvailable && BluetoothManager.shared.isPowerOn {
             self.wasBluetoothTurnedOffBySleepGuard = true
-            BluetoothManager.shared.isPowerOn = false
+            BluetoothManager.shared.setPower(false)
         }
 
         // Hard lock SMC CHTE to 1 if at or above limit to prevent waking or sleep-charging overrides
         if isProtectionEnabled && currentLevel >= chargeLimit && isHelperInstalled {
-            _ = shell("sudo -n \(Self.helperPath) charge-off")
+            PrivilegedHelper.run("charge-off")
         }
     }
 
@@ -287,8 +288,9 @@ public class BatteryManager: ObservableObject {
         guard isSleepGuardEnabled else { return }
 
         // Restore Bluetooth if previously turned off by Sleep Guard
+        // Bật lại bộ điều khiển Bluetooth mất 1–3s: chạy nền để không chặn bàn phím/chuột lúc mở máy.
         if wasBluetoothTurnedOffBySleepGuard && BluetoothManager.shared.isAvailable {
-            BluetoothManager.shared.isPowerOn = true
+            BluetoothManager.shared.setPower(true)
             wasBluetoothTurnedOffBySleepGuard = false
         }
 
@@ -545,15 +547,10 @@ public class BatteryManager: ObservableObject {
 
     public func checkSMCBypassStatus() {
         guard isHelperInstalled else { return }
-        DispatchQueue.global(qos: .utility).async {
-            let (out, code) = shell("sudo -n \(Self.helperPath) status 2>/dev/null")
-            DispatchQueue.main.async {
-                if code == 0 {
-                    // Check if CHTE is 1
-                    let isBypassed = out.contains("01 00 00 00") || out.contains("1 (bytes 01 00 00 00)")
-                    self.isBypassActive = isBypassed
-                }
-            }
+        PrivilegedHelper.run("status") { [weak self] out, ok in
+            // CHTE = 1 nghĩa là đang ngắt sạc
+            guard ok else { return }
+            self?.isBypassActive = out.contains("01 00 00 00")
         }
     }
 
@@ -663,13 +660,8 @@ public class BatteryManager: ObservableObject {
     public func setChargingInhibited(_ inhibit: Bool) {
         guard isHelperInstalled else { return }
         let action = inhibit ? "charge-off" : "charge-on"
-        DispatchQueue.global(qos: .utility).async {
-            let (_, code) = shell("sudo -n \(Self.helperPath) \(action)")
-            DispatchQueue.main.async {
-                if code == 0 {
-                    self.isBypassActive = inhibit
-                }
-            }
+        PrivilegedHelper.run(action) { [weak self] _, ok in
+            if ok { self?.isBypassActive = inhibit }
         }
     }
 
@@ -771,11 +763,8 @@ public class BatteryManager: ObservableObject {
             self.isHelperInstalled = false
             return
         }
-        DispatchQueue.global(qos: .utility).async {
-            let (_, code) = shell("sudo -n \(Self.helperPath) status 2>/dev/null")
-            DispatchQueue.main.async {
-                self.isHelperInstalled = (code == 0)
-            }
+        PrivilegedHelper.run("status") { [weak self] _, ok in
+            self?.isHelperInstalled = ok
         }
     }
 
