@@ -1,6 +1,6 @@
 # ⚡ UMac — Tiện Ích Tất-Cả-Trong-Một Cho Mac (Apple Silicon & Intel)
 
-[![Version](https://img.shields.io/badge/version-v1.0.3-blue.svg)](https://github.com/l3dhung/UMac/releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.0.4-blue.svg)](https://github.com/l3dhung/UMac/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0%2B-black.svg)](https://github.com/l3dhung/UMac)
 [![Chip](https://img.shields.io/badge/chip-Apple%20Silicon%20%7C%20Intel-brightgreen.svg)](https://github.com/l3dhung/UMac)
 [![License](https://img.shields.io/badge/license-MIT-purple.svg)](LICENSE)
@@ -19,7 +19,7 @@
 
 Bấm vào nút bên dưới để tải về phiên bản mới nhất:
 
-[![Download UMac](<https://img.shields.io/badge/📥_TẢI_VỀ-UMac.zip_(v1.0.3)-2563EB?style=for-the-badge&logo=apple&logoColor=white>)](https://github.com/l3dhung/UMac/releases/latest/download/UMac.zip)
+[![Download UMac](<https://img.shields.io/badge/📥_TẢI_VỀ-UMac.zip_(v1.0.4)-2563EB?style=for-the-badge&logo=apple&logoColor=white>)](https://github.com/l3dhung/UMac/releases/latest/download/UMac.zip)
 
 _(Hoặc vào trang [GitHub Releases](https://github.com/l3dhung/UMac/releases) để xem danh sách tất cả các bản phát hành)._
 
@@ -240,6 +240,12 @@ cd UMac
 ---
 
 ## 📝 Nhật Ký Phiên Bản (Changelog)
+
+### [v1.0.4] — 2026-11-28
+
+- 🩹 **Hết khựng máy sau khi mở nắp:** việc bật/tắt Bluetooth và khoá sạc lúc gập/mở máy (Sleep Guard) chạy nền, không còn chặn bàn phím/chuột toàn hệ thống — nguyên nhân phải Force Quit.
+- 🔥 **Hủy file vĩnh viễn** (tab Dọn dẹp → Hủy file): ghi đè dữ liệu ngẫu nhiên, đổi tên, xoá hẳn không qua Thùng rác, dọn ảnh xem trước; gõ `HỦY` để xác nhận. Kiểm tra FileVault và cảnh báo bản sao ở iCloud, bản nhân bản APFS, Time Machine.
+- 🧊 Tiến trình đang bị tạm dừng luôn được mở lại khi UMac thoát hoặc khởi động lại sau Force Quit/crash; app đang dùng không còn bị hạ ưu tiên vĩnh viễn.
 
 ### [v1.0.3] — 2026-11-20
 

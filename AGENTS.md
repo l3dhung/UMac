@@ -1,7 +1,7 @@
 # AGENTS.md — UMac
 
 > Tài liệu cho AI coding agent và người đóng góp, đọc trước khi sửa dự án.
-> Cập nhật: **2026-11-20 (v1.0.3)**.
+> Cập nhật: **2026-11-28 (v1.0.4)**.
 
 ## 1. Tổng quan
 

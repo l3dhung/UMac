@@ -1,7 +1,7 @@
 {
-  "version": "1.0.3",
-  "name": "UMac v1.0.3",
-  "notes": "⚙️ Tab Cài đặt mới: bật Mở cùng máy bằng một công tắc.\n⌨️ Tự đổi phím tắt chia cửa sổ, chuyển màn hình, Clipboard; chọn ⌘Tab hoặc ⌥Tab cho bảng chuyển cửa sổ.\n🔔 Thông báo mang tên và icon UMac, tin thường không phát âm thanh.\n⚠️ Phím mặc định đổi: chuyển màn hình ⌃⌥⌘←/→, Clipboard chỉ ⌘⇧C (gán lại được trong tab Cài đặt).",
-  "download_url": "https://github.com/l3dhung/UMac/releases/download/v1.0.3/UMac.zip",
-  "html_url": "https://github.com/l3dhung/UMac/releases/tag/v1.0.3"
+  "version": "1.0.4",
+  "name": "UMac v1.0.4",
+  "notes": "🩹 Hết khựng máy sau khi mở nắp: bật/tắt Bluetooth và khoá sạc lúc gập/mở máy chạy nền, không còn chặn bàn phím/chuột.\n🔥 Hủy file vĩnh viễn (tab Dọn dẹp → Hủy file): ghi đè, đổi tên, xoá hẳn; cảnh báo bản sao ở iCloud/Time Machine.\n🧊 Tiến trình bị tạm dừng luôn được mở lại, kể cả khi UMac bị Force Quit.",
+  "download_url": "https://github.com/l3dhung/UMac/releases/download/v1.0.4/UMac.zip",
+  "html_url": "https://github.com/l3dhung/UMac/releases/tag/v1.0.4"
 }
