@@ -28,14 +28,18 @@ if [ "$BUILD_UNIVERSAL" = "true" ]; then
     # Bản phát hành: một binary chạy được trên cả Apple Silicon lẫn Intel.
     echo "🔨 Building UMac (Universal: arm64 + x86_64)..."
     SLICES=()
+    mkdir -p .build/universal
     for ARCH in arm64 x86_64; do
         TRIPLE="${ARCH}-apple-macosx14.0"
         echo "  -> ${ARCH}..."
         swift build -c release --triple "$TRIPLE"
-        SLICES+=("$(swift build -c release --triple "$TRIPLE" --show-bin-path)/UMac")
+        # Chép slice ra ngay: SwiftPM mới (Swift 6.4) dùng chung một thư mục output cho mọi triple,
+        # build triple sau sẽ ghi đè binary của triple trước.
+        SLICE=".build/universal/UMac-${ARCH}"
+        cp "$(swift build -c release --triple "$TRIPLE" --show-bin-path)/UMac" "$SLICE"
+        SLICES+=("$SLICE")
     done
     BINARY=".build/universal/UMac"
-    mkdir -p .build/universal
     lipo -create "${SLICES[@]}" -output "$BINARY"
 else
     echo "⚡ Building UMac ($(uname -m))..."
@@ -92,9 +96,9 @@ cat > "${CONTENTS}/Info.plist" << 'PLIST'
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleVersion</key>
-    <string>1.0.4</string>
+    <string>1.0.5</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.4</string>
+    <string>1.0.5</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>LSMinimumSystemVersion</key>

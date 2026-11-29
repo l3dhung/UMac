@@ -1,6 +1,6 @@
 # ⚡ UMac — Tiện Ích Tất-Cả-Trong-Một Cho Mac (Apple Silicon & Intel)
 
-[![Version](https://img.shields.io/badge/version-v1.0.4-blue.svg)](https://github.com/l3dhung/UMac/releases/latest)
+[![Version](https://img.shields.io/badge/version-v1.0.5-blue.svg)](https://github.com/l3dhung/UMac/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-macOS%2014.0%2B-black.svg)](https://github.com/l3dhung/UMac)
 [![Chip](https://img.shields.io/badge/chip-Apple%20Silicon%20%7C%20Intel-brightgreen.svg)](https://github.com/l3dhung/UMac)
 [![License](https://img.shields.io/badge/license-MIT-purple.svg)](LICENSE)
@@ -19,7 +19,7 @@
 
 Bấm vào nút bên dưới để tải về phiên bản mới nhất:
 
-[![Download UMac](<https://img.shields.io/badge/📥_TẢI_VỀ-UMac.zip_(v1.0.4)-2563EB?style=for-the-badge&logo=apple&logoColor=white>)](https://github.com/l3dhung/UMac/releases/latest/download/UMac.zip)
+[![Download UMac](<https://img.shields.io/badge/📥_TẢI_VỀ-UMac.zip_(v1.0.5)-2563EB?style=for-the-badge&logo=apple&logoColor=white>)](https://github.com/l3dhung/UMac/releases/latest/download/UMac.zip)
 
 _(Hoặc vào trang [GitHub Releases](https://github.com/l3dhung/UMac/releases) để xem danh sách tất cả các bản phát hành)._
 
@@ -240,6 +240,11 @@ cd UMac
 ---
 
 ## 📝 Nhật Ký Phiên Bản (Changelog)
+
+### [v1.0.5] — 2026-11-29
+
+- 👀 **Không còn "mất" UMac sau tai thỏ:** khi thanh menu quá đầy, macOS giấu biểu tượng UMac sau tai thỏ màn hình nên trông như app đã thoát. Giờ UMac tự phát hiện và gửi thông báo hướng dẫn cách lấy lại chỗ.
+- 🚪 **Mở lại UMac** từ Spotlight, Launchpad hay Finder khi nó đang chạy sẽ hiện ngay bảng điều khiển — kể cả khi biểu tượng đang bị che. Bấm vào thông báo của UMac cũng mở bảng.
 
 ### [v1.0.4] — 2026-11-28
 

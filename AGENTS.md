@@ -1,7 +1,7 @@
 # AGENTS.md — UMac
 
 > Tài liệu cho AI coding agent và người đóng góp, đọc trước khi sửa dự án.
-> Cập nhật: **2026-11-28 (v1.0.4)**.
+> Cập nhật: **2026-11-29 (v1.0.5)**.
 
 ## 1. Tổng quan
 
@@ -70,6 +70,13 @@ swift build -c release   # chỉ biên dịch
 - Event tap (`.defaultTap`) chạy trên main run loop: luồng chính đứng bao lâu thì **bàn phím/chuột toàn hệ thống khựng bấy lâu** (tới khi macOS tắt tap vì timeout). Không gọi việc chờ (`Process.waitUntilExit`, IOBluetooth, IPC chậm) trên main.
 - Gập/mở máy (Sleep Guard): bật/tắt Bluetooth qua `BluetoothManager.setPower(_:)` (hàng đợi riêng); helper khoá sạc qua `PrivilegedHelper.run` (nền, timeout 5s). Trước v1.0.4 cả hai chạy đồng bộ trên main — nguyên nhân máy "treo" phải Force Quit sau khi mở nắp.
 - Tiến trình bị đóng băng (SIGSTOP) / hạ ưu tiên được lưu ở `energy_paused_processes` (PID + thời điểm khởi động); `resumeLeftoversFromPreviousRun()` chạy lúc khởi động và lúc thoát để không bỏ lại tiến trình đứng vĩnh viễn khi UMac bị Force Quit/crash.
+
+### Biểu tượng menu bar bị che
+- Máy có tai thỏ: thanh menu hết chỗ thì macOS đẩy biểu tượng ra sau tai thỏ (hoặc sang trái tai thỏ trên macOS 26) mà không báo gì ⇒ người dùng tưởng UMac đã thoát.
+- `StatusItemVisibility.isHidden` chỉ dựa vào hình học (`frame.midX < mép phải tai thỏ`, lấy từ `auxiliaryTopRightArea`): `occlusionState` của cửa sổ status item luôn là "không hiện" trên macOS 26 nên không dùng được.
+- Kiểm tra lại khi cửa sổ biểu tượng di chuyển, đổi màn hình, thức dậy, mở khoá phiên; chuyển sang bị che thì log và gửi thông báo `.warning` (tối đa 12 giờ một lần).
+- Mở lại UMac (Spotlight/Launchpad, `applicationShouldHandleReopen`) hoặc bấm thông báo của UMac ⇒ `showPopover()`; khi biểu tượng bị che, popover neo vào cửa sổ 1×1 trong suốt ở mép phải thanh menu.
+- Thử: chạy một app tạm có status item rộng ~420pt, khởi động lại UMac ⇒ log `Biểu tượng UMac … bị che`; `open -a UMac` ⇒ bảng hiện ở góc phải.
 
 ### AltTab & phím tắt
 - `refreshWindows()` không chụp thumbnail đồng bộ; `beginThumbnailCapture()` chụp nền, có `thumbnailGeneration` để huỷ khi HUD đóng.

@@ -79,6 +79,16 @@ final class UMacNotifier: NSObject, ObservableObject, UNUserNotificationCenterDe
                                             withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([.banner, .list, .sound])
     }
+
+    /// Bấm vào thông báo của UMac ⇒ mở bảng điều khiển (kể cả khi biểu tượng bị tai thỏ che).
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                            didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+            Task { @MainActor in AppDelegate.shared?.showPopover() }
+        }
+        completionHandler()
+    }
 }
 
 // MARK: - Fallback toast (khi không có quyền thông báo)
